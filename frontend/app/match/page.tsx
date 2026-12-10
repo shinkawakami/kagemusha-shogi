@@ -13,8 +13,16 @@ export default function MatchmakingScreen() {
   const [selectedTime, setSelectedTime] = useState('10分')
 
   const handleStartMatching = async () => {
-    const data = await createMatch()
-    router.push(`/games/${data.data.gameId}`)
+    try {
+      // 対局を作成し、返却された gameId の対局画面へ遷移する
+      // （オフライン / オンラインは NEXT_PUBLIC_GAME_MODE に応じて gamesApi が切り替える。
+      //   オンラインでは対局画面が相手の参加待ちを表示する）
+      const data = await createMatch()
+      router.push(`/games/${data.gameId}`)
+    } catch (error) {
+      // 作成失敗時は遷移しない
+      console.error('対局作成エラー:', error)
+    }
   }
 
   return (

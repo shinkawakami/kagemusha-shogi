@@ -37,3 +37,24 @@ export function generateDropMoveText(
 ): string {
   return `${piece}${to.col}${to.row}`
 }
+
+/**
+ * Square を SFEN座標文字列に変換する（toShogiCoordinate で得た Square を API に送る形にする）
+ * 例: { col: 5, row: 'i' } → "5i"
+ * バックエンドの SfenPositionConverter.toPosition が受け付ける「筋(1-9) + 段(a-i)」の2文字。
+ */
+export function toSfenCoordinate(square: Square): string {
+  return `${square.col}${square.row}`
+}
+
+/**
+ * SFEN座標文字列を Square に変換する（toSfenCoordinate の逆）。
+ * 例: "5i" → { col: 5, row: 'i' }
+ * 形式が不正（筋 1-9 + 段 a-i の2文字でない）な場合は null。
+ */
+export function fromSfenCoordinate(text: string): Square | null {
+  if (!/^[1-9][a-i]$/.test(text)) {
+    return null
+  }
+  return { col: Number(text[0]), row: text[1] }
+}

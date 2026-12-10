@@ -23,8 +23,11 @@ export default function ResultScreen() {
     return '敗北'
   }
 
-  const playerColor: 'b' | 'w' = 'b' // 開発段階では自分が先手に固定
-  const opponentColor: 'b' | 'w' = 'w' // 相手は後手
+  // 自分の色: オンラインは ?me=SENTE/GOTE で渡される。ない場合（オフライン）は従来どおり先手を自分とする
+  const me = searchParams.get('me')
+  const playerColor: 'b' | 'w' = me === 'GOTE' ? 'w' : 'b'
+  const opponentColor: 'b' | 'w' = playerColor === 'b' ? 'w' : 'b'
+  const myPlayerType: 'SENTE' | 'GOTE' = playerColor === 'b' ? 'SENTE' : 'GOTE'
 
   const playerResult = getResult(winner, playerColor)
   const opponentResult = getResult(winner, opponentColor)
@@ -115,7 +118,11 @@ export default function ResultScreen() {
             <div className="flex justify-between">
               <span className="text-zinc-400">勝者</span>
               <span className="font-black text-yellow-400">
-                {winner === 'SENTE' ? 'SENTE (先手) - 自分' : winner === 'GOTE' ? 'GOTE (後手) - 相手' : '不明'}
+                {winner === 'SENTE'
+                  ? `SENTE (先手) - ${myPlayerType === 'SENTE' ? '自分' : '相手'}`
+                  : winner === 'GOTE'
+                  ? `GOTE (後手) - ${myPlayerType === 'GOTE' ? '自分' : '相手'}`
+                  : '不明'}
               </span>
             </div>
             <div className="flex justify-between">
