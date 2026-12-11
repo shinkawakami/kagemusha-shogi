@@ -1,82 +1,36 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
+import { GAME_MODE } from '@/lib/gameMode'
+import { offlineGamesApi } from '@/features/games/api/offlineGamesApi'
+import { onlineGamesApi } from '@/features/games/api/onlineGamesApi'
+import type { GamesApi } from '@/features/games/api/types'
 
 /**
- * 影武者選択
- * 
- * @param  gameId ゲームID
- * @returns
- * @throws Error
+ * 対局APIの入口。
+ *
+ * NEXT_PUBLIC_GAME_MODE（offline / online）に応じた実装をここで1回だけ選ぶ。
+ * 画面・フックはこのファイルの関数だけを使い、ゲームモードを意識しない。
+ *
+ * 既存の関数名（getBoard / movePiece / selectShadow / resignGame）は維持しているため、
+ * 呼び出し側の import は変更不要。
  */
-export async function selectShadow(gameId: number) {
-  const res = await fetch(`${BASE_URL}/api/games/${gameId}/shadow`, {
-    method: 'POST',
-  })
+const api: GamesApi = GAME_MODE === 'online' ? onlineGamesApi : offlineGamesApi
 
-  if (!res.ok) {
-    throw new Error('影武者選択失敗')
-  }
+/** 対局作成 */
+export const createGame = api.createGame
 
-  return res.json()
-}
+/** 盤面（対局状態）取得 */
+export const getBoard = api.getBoard
 
-/**
- * 盤面取得API
- * 
- * @param gameId 
- * @returns 
- */
-export async function getBoard(gameId: string) {
-  const res = await fetch(`${BASE_URL}/api/games/${gameId}`, {
-    method: 'GET',
-  })
+/** 影武者選択（options.signal でタイムアウト中断が可能） */
+export const selectShadow = api.selectShadow
 
-  if (!res.ok) {
-    throw new Error('盤面取得失敗')
-  }
+/** コマ移動（駒打ち含む） */
+export const movePiece = api.movePiece
 
-  return res.json()
-}
+/** 投了 */
+export const resignGame = api.resignGame
 
-/**
- * コマ移動API
- * 
- * @param gameId
- * @param move
- * @returns
- * @throws Error
- */
-export async function movePiece(gameId: string, move: string) {
-  const res = await fetch(`${BASE_URL}/api/games/${gameId}/moves`, {
-    method: 'POST',
-    body: JSON.stringify({ move }),
-    headers: { 'Content-Type': 'application/json' },
-  })
+/** 対局参加（オンラインのみ） */
+export const joinGame = api.joinGame
 
-  if (!res.ok) {
-    throw new Error('コマ移動失敗')
-  }
-  
-  return res.json()
-}
-
-/**
- * 投了API
- * 
- * @param gameId ゲームID
- * @param player 投了するプレイヤー ('SENTE' = 先手, 'GOTE' = 後手)
- * @returns
- * @throws Error
- */
-export async function resignGame(gameId: string, player: 'SENTE' | 'GOTE') {
-  const res = await fetch(`${BASE_URL}/api/games/${gameId}/lose`, {
-    method: 'POST',
-    body: JSON.stringify({ player, reason: 'RESIGN' }),
-    headers: { 'Content-Type': 'application/json' },
-  })
-
-  if (!res.ok) {
-    throw new Error('投了失敗')
-  }
-
-  return res.json()
-}
+/** 対局イベントの購読（オンラインのみ。オフラインは何もしない）。戻り値は解除関数 */
+export const subscribeGameEvents = api.subscribeGameEvents

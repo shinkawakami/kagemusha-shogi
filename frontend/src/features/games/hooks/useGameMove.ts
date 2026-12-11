@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { movePiece } from '@/features/games/api/gamesApi'
 import { toShogiCoordinate, generateMoveText, generateDropMoveText, type Square } from '@/lib/shogiCoordinate'
 import { parseSFEN, type ParsedSFEN } from '@/lib/sfen'
+import type { GameResponse } from '@/types/game'
 import { getValidMoves, getPieceAt, getValidDropMoves, canPromote } from '@/lib/moveValidator'
 
 export type PromoteDialog = {
@@ -10,7 +11,15 @@ export type PromoteDialog = {
   to: Square | null
 }
 
-export function useGameMove() {
+export type UseGameMoveOptions = {
+  /**
+   * 移動・駒打ちが失敗したときに呼ぶ（console.error の後）。
+   * 画面側で、オンラインの着手競合（409）時に対局を取り直すために使う。
+   */
+  onMoveError?: (error: unknown) => void
+}
+
+export function useGameMove(options?: UseGameMoveOptions) {
   const [selectedPos, setSelectedPos] = useState<Square | null>(null)
   const [selectedCapturedPiece, setSelectedCapturedPiece] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -26,7 +35,7 @@ export function useGameMove() {
     gameId: string,
     board: (string | null)[][],
     turn: 'b' | 'w',
-    onBoardUpdate: (parsed: ParsedSFEN) => void
+    onBoardUpdate: (parsed: ParsedSFEN, game: GameResponse) => void
   ) => {
     const clickedPos = toShogiCoordinate(rowIndex, colIndex)
 
@@ -50,16 +59,16 @@ export function useGameMove() {
         const moveText = generateDropMoveText(selectedCapturedPiece, clickedPos)
         console.log('駒打ち実行:', moveText)
 
+        // 失敗時（非2xx）は movePiece が ApiError を投げるため、ここには到達しない
         const response = await movePiece(gameId, moveText)
 
-        if (response.success) {
-          const parsed = parseSFEN(response.data.board)
-          onBoardUpdate(parsed)
-          setSelectedCapturedPiece(null)
-          console.log('駒打ち成功')
-        }
+        const parsed = parseSFEN(response.sfen)
+        onBoardUpdate(parsed, response)
+        setSelectedCapturedPiece(null)
+        console.log('駒打ち成功')
       } catch (error) {
         console.error('駒打ちエラー:', error)
+        options?.onMoveError?.(error)
       } finally {
         setLoading(false)
       }
@@ -140,16 +149,16 @@ export function useGameMove() {
       const moveText = generateMoveText(selectedPos, clickedPos)
       console.log('移動実行:', moveText)
 
+      // 失敗時（非2xx）は movePiece が ApiError を投げるため、ここには到達しない
       const response = await movePiece(gameId, moveText)
 
-      if (response.success) {
-        const parsed = parseSFEN(response.data.board)
-        onBoardUpdate(parsed)
-        setSelectedPos(null)
-        console.log('移動成功')
-      }
+      const parsed = parseSFEN(response.sfen)
+      onBoardUpdate(parsed, response)
+      setSelectedPos(null)
+      console.log('移動成功')
     } catch (error) {
       console.error('移動エラー:', error)
+      options?.onMoveError?.(error)
     } finally {
       setLoading(false)
     }
@@ -190,7 +199,7 @@ export function useGameMove() {
     from: Square,
     to: Square,
     promote: boolean,
-    onBoardUpdate: (parsed: ParsedSFEN) => void
+    onBoardUpdate: (parsed: ParsedSFEN, game: GameResponse) => void
   ) => {
     try {
       setLoading(true)
@@ -202,17 +211,17 @@ export function useGameMove() {
       
       console.log('移動実行:', moveText)
 
+      // 失敗時（非2xx）は movePiece が ApiError を投げるため、ここには到達しない
       const response = await movePiece(gameId, moveText)
 
-      if (response.success) {
-        const parsed = parseSFEN(response.data.board)
-        onBoardUpdate(parsed)
-        setSelectedPos(null)
-        setPromoteDialog({ isOpen: false, from: null, to: null })
-        console.log('移動成功')
-      }
+      const parsed = parseSFEN(response.sfen)
+      onBoardUpdate(parsed, response)
+      setSelectedPos(null)
+      setPromoteDialog({ isOpen: false, from: null, to: null })
+      console.log('移動成功')
     } catch (error) {
       console.error('移動エラー:', error)
+      options?.onMoveError?.(error)
     } finally {
       setLoading(false)
     }
