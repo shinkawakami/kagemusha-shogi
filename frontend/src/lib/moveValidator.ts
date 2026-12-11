@@ -369,7 +369,7 @@ export function getValidDropMoves(
       }
       
       // 駒種ごとのルールをチェック
-      if (isValidDropPosition(pos, pieceLower, piece)) {
+      if (isValidDropPosition(board, pos, pieceLower, piece)) {
         moves.push(pos)
       }
     }
@@ -379,9 +379,31 @@ export function getValidDropMoves(
 }
 
 /**
+ * 指定した筋に、同じ側の「成っていない歩」があるかを判定（二歩判定用）
+ * 成歩は SFEN 上 '+P' / '+p' と表記され、'P' / 'p' との完全一致では一致しないため
+ * 自動的に除外される（成歩がある筋には歩を打てる）。
+ * @param board 盤面
+ * @param col 筋（1-9）
+ * @param piece 打つ歩（大文字=先手, 小文字=後手）
+ */
+function hasUnpromotedPawnInFile(
+  board: (string | null)[][],
+  col: number,
+  piece: string
+): boolean {
+  const colIdx = 9 - col
+  return board.some(rowCells => rowCells[colIdx] === piece)
+}
+
+/**
  * 駒打ち位置が合法かチェック
  */
-function isValidDropPosition(pos: Square, pieceLower: string, piece: string): boolean {
+function isValidDropPosition(
+  board: (string | null)[][],
+  pos: Square,
+  pieceLower: string,
+  piece: string
+): boolean {
   const rowIdx = pos.row.charCodeAt(0) - 'a'.charCodeAt(0)
   const playerIsSente = isPlayerSente(piece)
   
@@ -391,6 +413,8 @@ function isValidDropPosition(pos: Square, pieceLower: string, piece: string): bo
       // 後手は9段目（i行）に置かない
       if (playerIsSente && rowIdx === 0) return false
       if (!playerIsSente && rowIdx === 8) return false
+      // 二歩：同じ筋に自分の成っていない歩がある場合は打てない
+      if (hasUnpromotedPawnInFile(board, pos.col, piece)) return false
       return true
       
     case 'l': // 香車
